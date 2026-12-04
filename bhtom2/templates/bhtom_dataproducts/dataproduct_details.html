@@ -98,6 +98,16 @@
                                 <td></td>
                             {% endif %}
                         </tr>
+                        <tr>
+                            <td>tabel-ccdphot fits</td>
+                            {% if fits_table_data is not None %}
+                                <td>
+                                    <a href="{% url 'bhtom2.bhtom_dataproducts:fits_table_download' id=object.id %}">{{ fits_table_data }}</a>
+                                </td>
+                            {% else %}
+                                <td></td>
+                            {% endif %}
+                        </tr>
                          <tr>
                             <td>Owner</td>
                             <td>{{ owner }}</td>
@@ -354,16 +364,6 @@
                             <tr>
                                 <td><strong>CCDPhot Result</strong></td>
                                 <td>{{ ccdphot.ccdphot_result|default:"N/A" }}</td>
-                            </tr>
-                            <tr>
-                                <td><strong>CCDPhot -table result</strong></td>
-                                {% if fits_table_data is not None %}
-                                    <td>
-                                        <a href="{% url 'bhtom2.bhtom_dataproducts:fits_table_download' id=object.id %}">{{ fits_table_data }}</a>
-                                    </td>
-                                {% else %}
-                                    <td></td>
-                                {% endif %}
                             </tr>
                             <tr>
                                 <td><strong>CCDPhot Result File</strong></td>
