@@ -98,6 +98,16 @@
                                 <td></td>
                             {% endif %}
                         </tr>
+                        <tr>
+                            <td>tabel-ccdphot fits</td>
+                            {% if fits_table_data is not None %}
+                                <td>
+                                    <a href="{% url 'bhtom2.bhtom_dataproducts:fits_table_download' id=object.id %}">{{ fits_table_data }}</a>
+                                </td>
+                            {% else %}
+                                <td></td>
+                            {% endif %}
+                        </tr>
                          <tr>
                             <td>Owner</td>
                             <td>{{ owner }}</td>
@@ -309,6 +319,7 @@
                             <tr class="table-secondary">
                                 <td colspan="2"></td>
                             </tr>
+
                             <tr>
                                 <td><strong>Original filename</strong></td>
                                 <td>{{ ccdphot.fits_filename|default:"N/A" }}</td>
@@ -497,7 +508,13 @@
                             </tr>
                             <tr>
                                 <td><strong>Photometric flag</strong></td>
-                                <td>{{ ccdphot.fits_photflag|default:"N/A" }}</td>
+                                <td>
+                                    {% if ccdphot.fits_photflag is None %}
+                                        N/A
+                                    {% else %}
+                                        {{ ccdphot.fits_photflag }}
+                                    {% endif %}
+                                </td>
                             </tr>
                              <tr>
                                 <td><strong>Photometric flag comment </strong></td>
