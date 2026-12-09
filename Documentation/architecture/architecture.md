@@ -27,7 +27,7 @@ The BHTOM (Black Hole Target Observation Manager) system is designed to manage a
 - **Description**: A crucial component for data calibration and standardization.
 - **Purpose**: Processes uploaded photometric data, applies calibrations, and generates standardized outputs.
 - **Functionality**:
-  - Supports calibration with reference data from Gaia_DR3.
+  - Uses Gaia Synthetic Photometry from Gaia DR4 for photometric calibration.
   - Generates plots for visual analysis.
   - Manages a cache of WSDB data for rapid access.
 - **Data Flow**:
