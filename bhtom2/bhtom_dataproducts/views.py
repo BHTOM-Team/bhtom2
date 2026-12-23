@@ -440,21 +440,22 @@ class fits_table_download(LoginRequiredMixin, View):
             else:
                 return HttpResponseRedirect(self.request.META.get('HTTP_REFERER'))
 
-        try:
-            address = settings.DATA_MEDIA_PATH + format(dataProduct.fits_table_data)
+        address = resolve_fits_table_address(dataProduct.fits_table_data)
 
+        if address and os.path.isfile(address):
             logger.debug('Table FITS download address: ' + address)
-            open(address, 'r')
+            return FileResponse(
+                open(address, 'rb'),
+                as_attachment=True,
+                filename=os.path.basename(address),
+            )
 
-            return FileResponse(open(address, 'rb'), as_attachment=True)
-
-        except IOError:
-            logger.error('Download table FITS error, file not exist')
-            messages.error(self.request, 'File not found')
-            if self.request.META.get('HTTP_REFERER') is None:
-                return HttpResponseRedirect('/')
-            else:
-                return HttpResponseRedirect(self.request.META.get('HTTP_REFERER'))
+        logger.error('Download table FITS error, file not exist: %s' % address)
+        messages.error(self.request, 'File not found')
+        if self.request.META.get('HTTP_REFERER') is None:
+            return HttpResponseRedirect('/')
+        else:
+            return HttpResponseRedirect(self.request.META.get('HTTP_REFERER'))
 
 
 class DataDetailsView(DetailView):
@@ -472,7 +473,7 @@ class DataDetailsView(DetailView):
             context['object'] = data_product
             debug_step = "load_target"
             if data_product.target_id is None:
-                logger.error("Target not set for data product id=%s", data_product.id)
+                logger.error("Target not set for data product id=%s" % data_product.id)
                 context['error_message'] = 'Target not found'
                 context['error_step'] = debug_step
                 return context
@@ -495,9 +496,14 @@ class DataDetailsView(DetailView):
                 debug_step = "load_ccdphot"
                 ccdphot = CCDPhotJob.objects.filter(job_id=data_product.id).first()
                 if ccdphot is None:
-                    logger.warning("CCDPhotJob not found for fits dataproduct id=%s", data_product.id)
+                    logger.warning("CCDPhotJob not found for fits dataproduct id=%s" % data_product.id)
                 context['fits_data'] = data_product.data.name.split('/')[-1] if data_product.data else None
-                context['fits_table_data'] = data_product.fits_table_data.split('/')[-1] if data_product.fits_table_data else None
+                fits_table_address = resolve_fits_table_address(data_product.fits_table_data)
+                context['fits_table_data'] = (
+                    os.path.basename(fits_table_address)
+                    if fits_table_address and os.path.isfile(fits_table_address)
+                    else (data_product.fits_table_data.split('/')[-1] if data_product.fits_table_data else None)
+                )
                 context['fits_table_data_url'] = data_product.fits_table_data if data_product.fits_table_data else None
                 context['ccdphot'] = ccdphot
                 context['fits_webp_url'] = data_product.fits_webp.url if data_product.fits_webp else None
@@ -543,7 +549,7 @@ class DataDetailsView(DetailView):
                         if observatory_matrix.user:
                             context['owner'] = f"{observatory_matrix.user.first_name} {observatory_matrix.user.last_name}".strip()
                     except ObservatoryMatrix.DoesNotExist:
-                        logger.warning("ObservatoryMatrix not found for data product id=%s", data_product.id)
+                        logger.warning("ObservatoryMatrix not found for data product id=%s" % data_product.id)
 
                 try:
                     debug_step = "load_calibration_data"
@@ -822,4 +828,41 @@ class CpcsCatalogData(LoginRequiredMixin, View):
         }
 
         return context
-    
+
+def resolve_fits_table_address(stored_value):
+    """Resolve a stored FITS-table path, falling back between plain and gzip files."""
+    if not stored_value:
+        return None
+
+    stored_path = str(stored_value)
+
+    # URLField may contain a full URL. Convert it to a server-relative path.
+    if stored_path.startswith(('http://', 'https://')):
+        from urllib.parse import urlparse
+        stored_path = urlparse(stored_path).path
+
+    media_root = str(settings.DATA_MEDIA_PATH).rstrip('/')
+
+    # Keep paths already rooted in DATA_MEDIA_PATH unchanged.
+    # Paths starting with '/' but outside DATA_MEDIA_PATH are server-relative paths.
+    if os.path.isabs(stored_path):
+        if media_root and (stored_path == media_root or stored_path.startswith(media_root.rstrip('/') + '/')):
+            primary_address = stored_path
+        else:
+            primary_address = os.path.join(media_root, stored_path.lstrip('/'))
+    else:
+        primary_address = os.path.join(media_root, stored_path.lstrip('/'))
+
+    candidates = [primary_address]
+
+    if primary_address.endswith('.fits'):
+        candidates.append(primary_address + '.gz')
+    elif primary_address.endswith('.fits.gz'):
+        candidates.append(primary_address[:-3])
+
+    for candidate in candidates:
+        if os.path.isfile(candidate):
+            return candidate
+
+    return primary_address
+

@@ -6,7 +6,7 @@ CPCS (Cambridge Photometric Calibration Server) is a core component of the BHTOM
 
 ## Features
 
-- **Calibration**: Automatically calibrates incoming photometric data against standardized references like Gaia DR3.
+- **Calibration**: Automatically calibrates incoming photometric data using Gaia Synthetic Photometry from Gaia DR4.
 - **Archive Management**: Stores photometric data and allows retrieval of historical data for further analysis.
 - **Chart Generation**: Creates plots and visualizations of photometric observations for easy data interpretation.
 - **WSDB Cache Integration**: Leverages the WSDB Cache to store and retrieve large datasets efficiently.
