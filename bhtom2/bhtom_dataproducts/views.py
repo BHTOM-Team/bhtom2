@@ -450,7 +450,7 @@ class fits_table_download(LoginRequiredMixin, View):
                 filename=os.path.basename(address),
             )
 
-        logger.error('Download table FITS error, file not exist: %s', address)
+        logger.error('Download table FITS error, file not exist: %s' % address)
         messages.error(self.request, 'File not found')
         if self.request.META.get('HTTP_REFERER') is None:
             return HttpResponseRedirect('/')
@@ -473,7 +473,7 @@ class DataDetailsView(DetailView):
             context['object'] = data_product
             debug_step = "load_target"
             if data_product.target_id is None:
-                logger.error("Target not set for data product id=%s", data_product.id)
+                logger.error("Target not set for data product id=%s" % data_product.id)
                 context['error_message'] = 'Target not found'
                 context['error_step'] = debug_step
                 return context
@@ -496,7 +496,7 @@ class DataDetailsView(DetailView):
                 debug_step = "load_ccdphot"
                 ccdphot = CCDPhotJob.objects.filter(job_id=data_product.id).first()
                 if ccdphot is None:
-                    logger.warning("CCDPhotJob not found for fits dataproduct id=%s", data_product.id)
+                    logger.warning("CCDPhotJob not found for fits dataproduct id=%s" % data_product.id)
                 context['fits_data'] = data_product.data.name.split('/')[-1] if data_product.data else None
                 fits_table_address = resolve_fits_table_address(data_product.fits_table_data)
                 context['fits_table_data'] = (
@@ -549,7 +549,7 @@ class DataDetailsView(DetailView):
                         if observatory_matrix.user:
                             context['owner'] = f"{observatory_matrix.user.first_name} {observatory_matrix.user.last_name}".strip()
                     except ObservatoryMatrix.DoesNotExist:
-                        logger.warning("ObservatoryMatrix not found for data product id=%s", data_product.id)
+                        logger.warning("ObservatoryMatrix not found for data product id=%s" % data_product.id)
 
                 try:
                     debug_step = "load_calibration_data"
