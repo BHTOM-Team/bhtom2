@@ -836,18 +836,22 @@ def resolve_fits_table_address(stored_value):
 
     stored_path = str(stored_value)
 
-    # URLField may contain a URL. Its path component is the server-relative location.
+    # URLField may contain a full URL. Convert it to a server-relative path.
     if stored_path.startswith(('http://', 'https://')):
         from urllib.parse import urlparse
         stored_path = urlparse(stored_path).path
 
+    media_root = str(settings.DATA_MEDIA_PATH).rstrip('/')
+
+    # Keep paths already rooted in DATA_MEDIA_PATH unchanged.
+    # Paths starting with '/' but outside DATA_MEDIA_PATH are server-relative paths.
     if os.path.isabs(stored_path):
-        primary_address = stored_path
+        if media_root and (stored_path == media_root or stored_path.startswith(media_root.rstrip('/') + '/')):
+            primary_address = stored_path
+        else:
+            primary_address = os.path.join(media_root, stored_path.lstrip('/'))
     else:
-        primary_address = os.path.join(
-            str(settings.DATA_MEDIA_PATH).rstrip('/'),
-            stored_path.lstrip('/'),
-        )
+        primary_address = os.path.join(media_root, stored_path.lstrip('/'))
 
     candidates = [primary_address]
 
